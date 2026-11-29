@@ -4,7 +4,7 @@ max_open_positions: 10
 min_risk_reward: 1.2
 min_risk_reward_structure: 1.1
 max_daily_loss_pct: 0.03
-max_drawdown_pct: 0.12
+max_drawdown_pct: 0.2
 cooldown_seconds: 45
 default_leverage: 5
 max_leverage: 8
