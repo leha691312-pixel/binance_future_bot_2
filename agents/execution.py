@@ -37,6 +37,14 @@ class ExecutionAgent:
         # Symbols already executed this cycle (block duplicate TP/SL stacks)
         self._cycle_symbols: Set[str] = set()
 
+    # Binance often rejects odd leverages (7, 9, 11…). Stick to safe set.
+    _SAFE_LEVERAGES = (1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25)
+
+    def _snap_safe_leverage(self, lev: int) -> int:
+        lev = max(1, min(int(lev or 1), self.max_leverage))
+        candidates = [x for x in self._SAFE_LEVERAGES if x <= lev]
+        return candidates[-1] if candidates else 1
+
     def _choose_leverage(self, signal: Signal) -> int:
         lev = self.default_leverage
         try:
@@ -49,10 +57,14 @@ class ExecutionAgent:
                 elif stop_pct >= 2.5:
                     lev = max(3, self.default_leverage // 2)
                 elif stop_pct <= 0.6:
-                    lev = min(self.max_leverage, self.default_leverage + 2)
+                    # was default+2 (=7 when default=5) → invalid on many alts
+                    lev = min(self.max_leverage, self.default_leverage + 1)
+                    # prefer 5 or 6 over 7
+                    if lev == 7:
+                        lev = 6
         except Exception:
             pass
-        return max(1, min(lev, self.max_leverage))
+        return self._snap_safe_leverage(lev)
 
     def begin_cycle(self) -> None:
         """Call at start of each main loop cycle — clear per-cycle symbol lock."""
@@ -406,6 +418,24 @@ class ExecutionAgent:
                             f"Retry -4005 {signal.symbol} attempt={attempt+1} new_size={size}"
                         )
                         if size <= 0:
+                            break
+                        continue
+                    # -2027: Exceeded the maximum allowable position at current leverage
+                    if "-2027" in err_s or "maximum allowable position" in err_s.lower():
+                        size = self._clamp_amount(
+                            signal.symbol, size * 0.4, price=float(signal.entry or 0)
+                        )
+                        # also drop leverage for next prepare if possible
+                        leverage = self._snap_safe_leverage(max(1, leverage - 2))
+                        try:
+                            self.exchange.prepare_symbol(signal.symbol, leverage)
+                        except Exception:
+                            pass
+                        logger.warning(
+                            f"Retry -2027 {signal.symbol} attempt={attempt+1} "
+                            f"new_size={size} lev={leverage}x"
+                        )
+                        if not size or size <= 0:
                             break
                         continue
                     if "-4164" in err_s or "notional" in err_s.lower():
