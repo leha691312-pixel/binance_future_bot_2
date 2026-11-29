@@ -371,16 +371,69 @@ class ExchangeWrapper:
         logger.info(f"[PAPER] Order filled: {symbol} {side} {amount} @ {fill_price:.6f}")
         return order
 
+    # Common valid USDT-M leverages (many alts reject odd values like 7, 9, 11)
+    _SAFE_LEVERAGES = (1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 50, 75, 100, 125)
+
+    def _snap_leverage(self, symbol: str, leverage: int) -> int:
+        """Snap to a leverage the symbol actually allows (brackets or safe list)."""
+        lev = max(1, int(leverage or 1))
+        max_allowed = None
+        try:
+            if self.exchange and hasattr(self.exchange, "fetch_leverage_tiers"):
+                tiers = self.exchange.fetch_leverage_tiers([symbol]) or {}
+                info = tiers.get(symbol) or tiers.get(symbol.replace(":USDT", "")) or []
+                caps = []
+                for t in info if isinstance(info, list) else []:
+                    for k in ("maxLeverage", "max_leverage", "leverage"):
+                        if t.get(k) is not None:
+                            try:
+                                caps.append(float(t[k]))
+                            except Exception:
+                                pass
+                if caps:
+                    max_allowed = int(max(caps))
+            if max_allowed is None and self.exchange and getattr(self.exchange, "markets", None):
+                m = self.exchange.market(symbol) or {}
+                lim = ((m.get("limits") or {}).get("leverage") or {})
+                if lim.get("max") is not None:
+                    max_allowed = int(float(lim["max"]))
+        except Exception as e:
+            logger.debug(f"leverage tiers {symbol}: {e}")
+        if max_allowed is not None:
+            lev = min(lev, max_allowed)
+        # Prefer nearest safe leverage <= target
+        candidates = [x for x in self._SAFE_LEVERAGES if x <= lev]
+        if not candidates:
+            return 1
+        return candidates[-1]
+
     def set_leverage(self, symbol: str, leverage: int) -> bool:
         if self.mode == Mode.PAPER:
             return True
-        try:
-            self.exchange.set_leverage(int(leverage), symbol)
-            logger.info(f"Leverage set: {symbol} → {leverage}x")
-            return True
-        except Exception as e:
-            logger.warning(f"Set leverage failed {symbol}: {e}")
-            return False
+        target = self._snap_leverage(symbol, leverage)
+        # Try target then lower safe values on -4028
+        tries = [target] + [x for x in reversed(self._SAFE_LEVERAGES) if x < target]
+        seen = set()
+        for lev in tries:
+            if lev in seen:
+                continue
+            seen.add(lev)
+            try:
+                self.exchange.set_leverage(int(lev), symbol)
+                if lev != int(leverage):
+                    logger.info(f"Leverage set: {symbol} → {lev}x (requested {leverage}x, snapped)")
+                else:
+                    logger.info(f"Leverage set: {symbol} → {lev}x")
+                return True
+            except Exception as e:
+                err = str(e)
+                if "-4028" in err or "not valid" in err.lower() or "leverage" in err.lower():
+                    logger.warning(f"Set leverage {lev}x failed {symbol}: {e} — trying lower")
+                    continue
+                logger.warning(f"Set leverage failed {symbol}: {e}")
+                return False
+        logger.warning(f"Set leverage failed {symbol}: no valid leverage tried={list(seen)}")
+        return False
 
     def set_margin_mode(self, symbol: str, mode: str = "cross") -> bool:
         if self.mode == Mode.PAPER:
