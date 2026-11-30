@@ -92,6 +92,11 @@ try:
 except Exception:
     DayConfluenceStrategy = None
 
+try:
+    from .volume_profile_poc import VolumeProfilePOCStrategy
+except Exception:
+    VolumeProfilePOCStrategy = None
+
 
 STRATEGY_MAP = {
     "ORB": ORBStrategy,
@@ -140,6 +145,8 @@ if ScalpConfluenceStrategy is not None:
     STRATEGY_MAP["ScalpConfluence"] = ScalpConfluenceStrategy
 if DayConfluenceStrategy is not None:
     STRATEGY_MAP["DayConfluence"] = DayConfluenceStrategy
+if VolumeProfilePOCStrategy is not None:
+    STRATEGY_MAP["VolumeProfilePOC"] = VolumeProfilePOCStrategy
 
 
 STRATEGY_ALIASES = {
@@ -163,6 +170,7 @@ STRATEGY_ALIASES = {
     "trend": "TrendMA",
     "trend_ma": "TrendMA",
     "trendma": "TrendMA",
+    "trend ma": "TrendMA",
     "momentum": "MomentumRSI",
     "momentum_rsi": "MomentumRSI",
     "momentumrsi": "MomentumRSI",
@@ -178,13 +186,12 @@ STRATEGY_ALIASES = {
     "ribbon": "MARibbon",
     "stoch_bb": "StochBB",
     "stochbb": "StochBB",
-    "stochastic": "StochBB",
-    "pivot": "PivotScalp",
+    "stoch": "StochBB",
     "pivot_scalp": "PivotScalp",
     "pivotscalp": "PivotScalp",
+    "pivot": "PivotScalp",
     "ema_rsi_scalp": "EMARSIScalp",
     "emarsiscalp": "EMARSIScalp",
-    "ema_scalp": "EMARSIScalp",
     "swing_ma": "SwingMACross",
     "swing_ma_cross": "SwingMACross",
     "swingmacross": "SwingMACross",
@@ -198,7 +205,7 @@ STRATEGY_ALIASES = {
     "squeeze": "BBSqueeze",
     "premium_discount": "PremiumDiscount",
     "premiumdiscount": "PremiumDiscount",
-    "premium": "PremiumDiscount",
+    "pd": "PremiumDiscount",
     "discount": "PremiumDiscount",
     "ema_rsi_macd_day": "EMARSIMACDDay",
     "emarsimacdday": "EMARSIMACDDay",
@@ -236,6 +243,12 @@ STRATEGY_ALIASES = {
     "day_confluence": "DayConfluence",
     "dayconfluence": "DayConfluence",
     "day_conf": "DayConfluence",
+    "volume_profile_poc": "VolumeProfilePOC",
+    "volumeprofilepoc": "VolumeProfilePOC",
+    "poc": "VolumeProfilePOC",
+    "vpoc": "VolumeProfilePOC",
+    "volume_profile": "VolumeProfilePOC",
+    "vp": "VolumeProfilePOC",
 }
 
 
