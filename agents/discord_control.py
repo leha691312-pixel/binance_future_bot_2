@@ -593,16 +593,18 @@ def _repo_root() -> Path:
 
 
 def _git_pull() -> Tuple[bool, str]:
-    """Pull code an toàn: stash config → pull --ff-only → restore config.
+    """Hard reset toàn bộ code + config về origin/main (ghi đè local).
 
-    Giữ nguyên config/settings.yaml và config/risk.yaml local để tránh conflict.
+    - git fetch origin
+    - git reset --hard origin/main (fallback origin/master / upstream)
+    - Ghi đè cả config/settings.yaml và config/risk.yaml theo GitHub
+    Dùng cho nút Discord Hard Reset & Restart.
     """
     root = _repo_root()
     if not (root / ".git").exists():
         return False, f"Không thấy .git tại `{root}` — bot chưa clone bằng git?"
 
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    cfg_files = ["config/settings.yaml", "config/risk.yaml"]
     logs: list = []
 
     def run(cmd: list, timeout: int = 120) -> Tuple[int, str]:
@@ -626,40 +628,38 @@ def _git_pull() -> Tuple[bool, str]:
         except Exception as e:
             return 1, str(e)[:500]
 
-    # 1) Stash chỉ 2 file config (nếu có thay đổi)
-    code, out = run(
-        ["git", "stash", "push", "-m", "discord-pull-keep-cfg", "--"] + cfg_files
-    )
-    logs.append(f"[stash] {out or 'ok'}")
-    stashed = code == 0 and "Saved working directory" in (out or "")
-
-    # 2) Pull fast-forward
-    code, out = run(["git", "pull", "--ff-only", "origin", "main"])
-    pull_err = ""
+    code, out = run(["git", "fetch", "--prune", "origin"])
+    logs.append(f"[fetch] {out or 'ok'} (code={code})")
     if code != 0:
-        code2, out2 = run(["git", "pull", "--ff-only"])
-        logs.append(f"[pull] {out2 or out}")
-        ok = code2 == 0
-        if not ok:
-            pull_err = out2 or out
-        else:
-            out = out2
-    else:
-        logs.append(f"[pull] {out or 'Already up to date.'}")
-        ok = True
+        logs.append("[fetch] cảnh báo — vẫn thử hard reset")
 
-    # 3) Restore config local từ stash
-    if stashed:
-        for f in cfg_files:
-            c2, o2 = run(["git", "checkout", "stash@{0}", "--", f])
-            logs.append(f"[restore {f}] {o2 or ('ok' if c2 == 0 else str(c2))}")
-        run(["git", "stash", "drop"])
-        logs.append("[stash drop] done")
+    ref = None
+    for candidate in ("origin/main", "origin/master"):
+        c, o = run(["git", "rev-parse", "--verify", candidate])
+        if c == 0:
+            ref = candidate
+            logs.append(f"[ref] {candidate} = {(o or '')[:12]}")
+            break
+    if not ref:
+        c, o = run(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"])
+        if c == 0 and (o or "").strip():
+            ref = o.strip()
+            logs.append(f"[ref] upstream = {ref}")
+    if not ref:
+        return False, ("Không tìm thấy origin/main hoặc origin/master.\n" + "\n".join(logs))[:1800]
+
+    # Hard reset: ghi đè TOÀN BỘ working tree (kể cả config/risk)
+    code, out = run(["git", "reset", "--hard", ref])
+    logs.append(f"[reset --hard {ref}] {out or 'ok'} (code={code})")
+    if code != 0:
+        return False, ("\n".join(logs) + f"\nHard reset thất bại: {out}")[-1800:]
+
+    c, o = run(["git", "log", "-1", "--oneline"])
+    logs.append(f"[HEAD] {o or '?'}")
+    logs.append("[note] settings.yaml + risk.yaml đã theo bản trên GitHub")
 
     msg = "\n".join(logs)[-1800:]
-    if not ok:
-        return False, (pull_err or msg)[:1800]
-    return True, msg or "Already up to date."
+    return True, msg or f"Hard reset → {ref}"
 
 
 
@@ -1272,31 +1272,31 @@ if HAS_DISCORD:
             )
 
     class ConfirmPullRestartView(discord.ui.View):
-        """git pull rồi restart process."""
+        """git fetch + reset --hard origin/main rồi restart process."""
 
         def __init__(self):
             super().__init__(timeout=60)
 
         @discord.ui.button(
-            label="Pull & Restart", style=discord.ButtonStyle.danger, emoji="📥"
+            label="Hard Reset & Restart", style=discord.ButtonStyle.danger, emoji="💥"
         )
         async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
             if not await _check_interaction(interaction):
                 return
             await interaction.response.defer(ephemeral=True)
             ok, log = _git_pull()
-            logger.info(f"Discord git pull ok={ok} | {log[:300]}")
+            logger.info(f"Discord hard-reset ok={ok} | {log[:300]}")
             if not ok:
                 emb = discord.Embed(
-                    title="❌ git pull thất bại",
-                    description=f"```\n{log}\n```\nBot **không** restart. Xử lý conflict trên máy bot rồi thử lại.",
+                    title="❌ Hard reset thất bại",
+                    description=f"```\n{log}\n```\nBot **không** restart. Kiểm tra mạng / quyền git trên máy bot rồi thử lại.",
                     color=COLOR_DANGER,
                 )
                 await interaction.followup.send(embed=emb, ephemeral=True)
                 return
             control_state.request_restart = True
             emb = discord.Embed(
-                title="📥 Pull OK — đang Restart",
+                title="💥 Hard Reset OK — đang Restart",
                 description=(
                     f"```\n{log}\n```\n"
                     "Bot sẽ **khởi động lại** trong vài giây.\n"
@@ -1305,7 +1305,7 @@ if HAS_DISCORD:
                 color=COLOR_OK,
             )
             await interaction.followup.send(embed=emb, ephemeral=True)
-            logger.warning(f"Discord pull+restart by user {interaction.user.id}")
+            logger.warning(f"Discord hard-reset+restart by user {interaction.user.id}")
 
         @discord.ui.button(label="Hủy", style=discord.ButtonStyle.secondary)
         async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -1880,7 +1880,7 @@ if HAS_DISCORD:
                     "Bot sẽ **tắt process và chạy lại** (load code/config mới).\n"
                     "• Vị thế trên sàn **không** bị đóng\n"
                     "• Discord offline vài giây rồi online lại\n"
-                    "Chỉ dùng khi cần nạp lại code sau `git pull`."
+                    "Nạp code mới: dùng **Hard Reset & Restart** (ghi đè local)."
                 ),
                 color=COLOR_WARN,
             )
@@ -1889,18 +1889,19 @@ if HAS_DISCORD:
             )
 
         @discord.ui.button(
-            label="Pull & Restart", style=discord.ButtonStyle.danger, emoji="📥", row=4
+            label="Hard Reset & Restart", style=discord.ButtonStyle.danger, emoji="💥", row=4
         )
         async def btn_pull_restart(self, interaction: discord.Interaction, button: discord.ui.Button):
             if not await _check_interaction(interaction):
                 return
             emb = discord.Embed(
-                title="⚠️ Xác nhận Pull & Restart",
+                title="⚠️ Xác nhận Hard Reset & Restart",
                 description=(
-                    "Bot sẽ chạy **`git pull`** từ GitHub rồi **restart** process.\n"
-                    "• Cần máy bot đã `git clone` repo và có mạng\n"
+                    "Bot sẽ **`git fetch` + `reset --hard`** về GitHub (ghi đè code local) rồi **restart**.\n"
+                    "• Mọi thay đổi **code** local bị ghi đè bằng remote\n"
+                    "• `settings.yaml` + `risk.yaml` cũng **bị ghi đè** theo GitHub\n"
                     "• Vị thế trên sàn **không** bị đóng\n"
-                    "• Nếu pull conflict → **không** restart, báo lỗi tại đây"
+                    "• Cần `git clone` + mạng"
                 ),
                 color=COLOR_WARN,
             )
@@ -2003,7 +2004,7 @@ def create_bot() -> Optional[Any]:
                 f"`{prefix}strategy list|on|off <name...>`\n"
                 f"`{prefix}tf` · `{prefix}tf add 5m` · `{prefix}tf set 15m 1h`\n"
                 f"`{prefix}ml` · `{prefix}ml on|off`\n\n"
-                "**Panel:** 🚫 Loại symbol · 📋 Blacklist · 🔁 Restart · 📥 Pull & Restart"
+                "**Panel:** 🚫 Loại symbol · 📋 Blacklist · 🔁 Restart · 📥 Hard Reset & Restart"
             ),
             color=COLOR_INFO,
         )
@@ -2189,9 +2190,9 @@ def create_bot() -> Optional[Any]:
             await ctx.send("⛔ Không có quyền.", delete_after=10)
             return
         emb = discord.Embed(
-            title="⚠️ Xác nhận Pull & Restart",
+            title="⚠️ Xác nhận Hard Reset & Restart",
             description=(
-                "Bot sẽ **`git pull`** từ GitHub rồi **restart**.\n"
+                "Bot sẽ **`git fetch` + `reset --hard`** (ghi đè code) rồi **restart**.\n"
                 "Vị thế trên sàn **không** bị đóng.\n"
                 "Conflict → không restart, báo lỗi."
             ),
