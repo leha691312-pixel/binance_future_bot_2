@@ -21,7 +21,9 @@ enabled_strategies:
 - MartinEMAPullback
 - LiqSweepPDSupertrend
 - DayConfluence
-
+- ScalpConfluence
+- SwingConfluence
+- Trend MA
 strategy_timeframes:
   DayConfluence: [1h]
   VWAPEMA9: [15m, 1h]
