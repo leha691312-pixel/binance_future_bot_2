@@ -16,7 +16,6 @@ excluded_symbols:
 - SLERF/USDT:USDT
 - 测试测试/USDT:USDT
 enabled_strategies:
-- TrendFibVWAP
 - EMARSIMACDDay
 - MartinEMAPullback
 - LiqSweepPDSupertrend
