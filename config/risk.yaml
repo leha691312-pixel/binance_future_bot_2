@@ -1,68 +1,89 @@
+# ====================== RISK — Portfolio A ======================
+# TrendFibVWAP + VolumeProfilePOC | 1h+4h | short-only
+# Sim ~1m/$100: +32.5% | max DD ~7.8% | PF ~2.7
+
 max_position_pct: 0.12
 max_total_exposure_pct: 5.0
-max_open_positions: 10
+max_open_positions: 8
 min_risk_reward: 1.2
 min_risk_reward_structure: 1.1
-max_daily_loss_pct: 0.03
-max_drawdown_pct: 0.2
-cooldown_seconds: 45
+max_daily_loss_pct: 0.04
+max_drawdown_pct: 0.15
+cooldown_seconds: 60
+
+# Leverage (tránh 7x — nhiều cặp Binance không hỗ trợ)
 default_leverage: 5
-max_leverage: 8
-risk_per_trade_pct: 0.01
+max_leverage: 5
+
+# Sizing: ~0.8%/lệnh → 8 lệnh lý thuyết ~6.4% equity risk
+risk_per_trade_pct: 0.008
 atr_multiplier_sl: 1.8
 min_notional_usdt: 5
-kill_on_consecutive_losses: 10
-kill_on_api_error_rate: 0.4
+
+# Kill switch
+kill_on_consecutive_losses: 8
+kill_on_api_error_rate: 0.40
 kill_on_high_volatility_atr: 4.0
 duplicate_window_seconds: 300
-max_hold_minutes: 1440
+
+# Hold fallback
+max_hold_minutes: 2880
+
+# TF map: 1h → day, 4h → swing
 hold_profiles:
   scalp:
-    max_hold_minutes: 360
+    max_hold_minutes: 180
   day:
     max_hold_minutes: 1440
   swing:
     max_hold_minutes: 4320
+
 strategy_trade_style:
+  TrendFibVWAP: swing
+  VolumeProfilePOC: day
+  TrendPOCVWAP: swing
+  VWAPEMA9: day
+  FibPullback: day
+  Supertrend: day
+  LiqSweepPDSupertrend: scalp
   DayConfluence: day
+  SwingConfluence: swing
+  ScalpConfluence: scalp
+  MartinEMAPullback: day
+  EMARSIMACDDay: day
+  LuxICTConfluence: day
+  TrendMA: day
+  PremiumDiscount: day
+  SupplyDemand: day
+  OrderBlock: day
+  FVG: day
+  BOS_CHOCH: day
   ORB: scalp
   LiquiditySweep: scalp
   MARibbon: scalp
   StochBB: scalp
   PivotScalp: scalp
   EMARSIScalp: scalp
-  OrderBlock: day
-  SupplyDemand: day
-  FVG: day
-  BOS_CHOCH: day
-  TrendMA: day
   MomentumRSI: day
   PullbackEMA: day
   RangeBounce: day
-  PremiumDiscount: day
-  EMARSIMACDDay: day
-  MartinEMAPullback: day
-  VWAPEMA9: day
   OI_Funding: swing
   SwingMACross: swing
   SwingRSI: swing
-  FibPullback: swing
   BBSqueeze: swing
+
+# Dynamic risk — nới hơn (sim DD chỉ ~8%; đừng dừng ở 10%)
 dynamic_risk:
   enabled: true
   dd_steps:
-  - dd_pct: 0.04
-    mult: 0.75
-  - dd_pct: 0.08
-    mult: 0.5
-  - dd_pct: 0.12
-    mult: 0.3
-  - dd_pct: 0.2
-    mult: 0.0
+    - {dd_pct: 0.05, mult: 0.75}
+    - {dd_pct: 0.10, mult: 0.5}
+    - {dd_pct: 0.15, mult: 0.3}
+    - {dd_pct: 0.25, mult: 0.0}
   loss_streak_mult:
-    2: 0.8
-    4: 0.5
-    6: 0.3
+    3: 0.8
+    5: 0.5
+    8: 0.3
   atr_vol_scale: true
   confidence_scale: true
   exposure_scale: true
@@ -70,8 +91,9 @@ dynamic_risk:
     scalp: 0.75
     day: 1.0
     swing: 1.0
-  min_risk_pct: 0.002
-  max_risk_pct: 0.008
+  min_risk_pct: 0.003
+  max_risk_pct: 0.012
+
 atr_profiles:
   scalp:
     atr_period: 14
@@ -80,10 +102,11 @@ atr_profiles:
   day:
     atr_period: 14
     atr_sl_mult: 1.75
-    sl_buffer_atr: 0.45
+    sl_buffer_atr: 0.50
   swing:
     atr_period: 14
     atr_sl_mult: 2.2
-    sl_buffer_atr: 0.55
+    sl_buffer_atr: 0.60
+
 force_paper_on_startup: false
 require_manual_confirm_live: false
