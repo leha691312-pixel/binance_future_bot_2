@@ -1,5 +1,5 @@
 mode: testnet
-top_n: 300
+top_n: 200
 min_quote_volume_top: 500000
 timeframes:
 - 15m
@@ -16,17 +16,17 @@ excluded_symbols:
 - SLERF/USDT:USDT
 - 测试测试/USDT:USDT
 enabled_strategies:
+- TrendFibVWAP
 - EMARSIMACDDay
 - MartinEMAPullback
 - LiqSweepPDSupertrend
 - DayConfluence
 - ScalpConfluence
 - SwingConfluence
-- Trend MA
 strategy_timeframes:
   DayConfluence: [1h]
   VWAPEMA9: [15m, 1h]
-  TrendFibVWAP: [1h, 4h]
+  TrendFibVWAP: [4h]
   LiqSweepPDSupertrend: [15m]
   FibPullback: [5m, 15m]
   Supertrend: [15m]
@@ -55,9 +55,22 @@ strategy_timeframes:
   RangeBounce: [15m, 1h]
   ScalpConfluence: [15m]
   SwingConfluence: [1h, 4h]
+  VolumeProfilePOC: [1h, 4h]
 # ====================== STRATEGY PARAMS (tuned) ======================
   
 strategy_params:
+  VolumeProfilePOC:
+    profile_bars: 48        # 1h ~2 ngày; 4h → 42
+    n_bins: 36
+    min_away_atr: 0.7
+    touch_pct: 0.002
+    first_test_only: false
+    require_reject_candle: true
+    rr: 1.6
+    sl_buffer_atr: 0.55
+    enable_long: false
+    enable_short: true
+    min_poc_vol_share: 0.03
   DayConfluence:
     ema_fast: 9
     ema_slow: 21
@@ -141,52 +154,47 @@ strategy_params:
     enable_short: true
   LiqSweepPDSupertrend:
     atr_period: 14
-    st_factor: 3.0
+    st_factor: 3.5
     sweep_lookback: 30
     pd_lookback: 50
-    discount_max: 0.40
-    premium_min: 0.60
+    discount_max: 0.35
+    premium_min: 0.65
     min_score: 2
     require_st: true
     require_sweep: false
     require_pd: true
-    rr: 1.5
+    only_st_flip: false
+    rr: 1.6
+    min_rr: 1.2
+    sl_buffer_atr: 0.45
+    min_atr_pct: 0.0012
     enable_long: false
     enable_short: true
-    only_st_flip: false
-    sl_buffer_atr: 0.35
 
   TrendFibVWAP:
-   # Trend
-   ema_fast: 21
-   ema_slow: 50
-   ema_trend: 200
-   # VWAP + EMA9
-   ema9: 9
-   vwap_window: 48          # trung gian 15m(96) / 4h(42)
-   touch_pct: 0.0025
-   pullback_lookback: 5
-   # Fib
-   swing_lookback: 50       # trung gian 60 / 40
-   fib_lo: 0.5
-   fib_hi: 0.786
-   # Confluence
-   min_score: 2
-   require_trend: true
-   require_vwap: false
-   # Risk
-   rr: 1.5
-   sl_buffer_atr: 0.55
-   atr_period: 14
-   min_atr_pct: 0.0015
-   # Phía lệnh
-   enable_long: false       # short thắng trên cả 3 TF
-   enable_short: true
-   # Filter
-   vol_filter: true
-   vol_ma_period: 20
-   vol_min_ratio: 0.9
-   rsi_filter: false        # RSI làm yếu 15m short
+    ema_fast: 21
+    ema_slow: 50
+    ema_trend: 200
+    ema9: 9
+    vwap_window: 42          # ~1 tuần nến 4h
+    touch_pct: 0.0025
+    pullback_lookback: 5
+    swing_lookback: 40
+    fib_lo: 0.5
+    fib_hi: 0.786
+    min_score: 2
+    require_trend: true
+    require_vwap: false
+    rr: 1.6
+    sl_buffer_atr: 0.6
+    atr_period: 14
+    min_atr_pct: 0.0015
+    enable_long: false       # short mạnh hơn rõ
+    enable_short: true
+    vol_filter: false        # 4h: tắt vol cho nhiều setup hơn một chút
+    vol_ma_period: 20
+    vol_min_ratio: 0.9
+    rsi_filter: false
   Supertrend:
     atr_period: 14
     factor: 3.0
