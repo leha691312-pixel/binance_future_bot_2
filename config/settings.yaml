@@ -5,7 +5,7 @@ timeframes:
 - 15m
 - 1h
 - 4h
-scan_interval_seconds: 180
+scan_interval_seconds: 120
 scan_parallel: true
 scan_workers: 8
 margin_mode: cross
