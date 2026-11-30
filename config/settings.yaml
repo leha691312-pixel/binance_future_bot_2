@@ -1,378 +1,130 @@
-mode: testnet
-top_n: 200
+# ====================== SETTINGS — Portfolio A ======================
+# TrendFibVWAP + VolumeProfilePOC | short-only | 1h + 4h
+# mode: paper | testnet | live
+
+mode: live
+
+# Top N coin biến động 24h
+top_n: 40
 min_quote_volume_top: 500000
+
+# Chỉ 1h + 4h (không 5m/15m — A không cần)
 timeframes:
-- 15m
-- 1h
-- 4h
+  - "1h"
+  - "4h"
+
 scan_interval_seconds: 120
 scan_parallel: true
-scan_workers: 8
-margin_mode: cross
-excluded_symbols:
-- DASH/USDT:USDT
-- PTB/USDT:USDT
-- PUMPBTC/USDT:USDT
-- SLERF/USDT:USDT
-- 测试测试/USDT:USDT
-enabled_strategies:
-- TrendFibVWAP
-- EMARSIMACDDay
-- MartinEMAPullback
-- LiqSweepPDSupertrend
-- DayConfluence
-- ScalpConfluence
-- SwingConfluence
-strategy_timeframes:
-  DayConfluence: [1h]
-  VWAPEMA9: [15m, 1h]
-  TrendFibVWAP: [4h]
-  LiqSweepPDSupertrend: [15m]
-  FibPullback: [5m, 15m]
-  Supertrend: [15m]
-  ORB: [5m, 15m]
-  MartinEMAPullback: [1h, 4h]
-  LuxICTConfluence: [15m, 1h]
-  OBFVGPullback: [4h]
-  OBFVGPullbackPD: [4h]
-  EMARSIMACDDay: [15m, 1h]
-  PremiumDiscount: [15m, 1h]
-  OrderBlock: [1h, 4h]
-  SupplyDemand: [1h, 4h]
-  FVG: [15m, 1h]
-  BOS_CHOCH: [15m, 1h]
-  TrendMA: [15m, 1h]
-  PullbackEMA: [15m, 1h]
-  SwingMACross: [4h]
-  SwingRSI: [4h]
-  BBSqueeze: [1h, 4h]
-  OI_Funding: [4h]
-  MARibbon: [5m, 15m]
-  StochBB: [5m, 15m]
-  PivotScalp: [5m, 15m]
-  EMARSIScalp: [5m, 15m]
-  MomentumRSI: [15m, 1h]
-  RangeBounce: [15m, 1h]
-  ScalpConfluence: [15m]
-  SwingConfluence: [1h, 4h]
-  VolumeProfilePOC: [1h, 4h]
-# ====================== STRATEGY PARAMS (tuned) ======================
-  
-strategy_params:
-  VolumeProfilePOC:
-    profile_bars: 48        # 1h ~2 ngày; 4h → 42
-    n_bins: 36
-    min_away_atr: 0.7
-    touch_pct: 0.002
-    first_test_only: false
-    require_reject_candle: true
-    rr: 1.6
-    sl_buffer_atr: 0.55
-    enable_long: false
-    enable_short: true
-    min_poc_vol_share: 0.03
-  DayConfluence:
-    ema_fast: 9
-    ema_slow: 21
-    ema_pull: 21
-    adx_period: 14
-    adx_trend_min: 22
-    adx_range_max: 20
-    rsi_period: 14
-    rsi_long_min: 45
-    rsi_long_max: 65
-    rsi_short_min: 35
-    rsi_short_max: 55
-    rsi_range_low: 35
-    rsi_range_high: 65
-    range_lookback: 30
-    zone_pct: 0.15
-    min_range_pct: 0.008
-    min_score: 2
-    allow_trend: true
-    allow_range: false   # sample: range gần như không đóng góp
-    rr: 1.4
-    atr_period: 14
-    atr_sl_mult: 1.6
-    enable_long: true
-    enable_short: true
-  SwingConfluence:
-    ema_fast: 20
-    ema_slow: 50
-    rsi_period: 14
-    rsi_long_lo: 40
-    rsi_long_hi: 55
-    rsi_short_lo: 45
-    rsi_short_hi: 60
-    swing_lookback: 60
-    fib_lo: 0.382
-    fib_hi: 0.618
-    fib_tol: 0.006
-    bb_period: 20
-    bb_std: 2.0
-    squeeze_lookback: 40
-    squeeze_pctile: 0.25
-    vol_mult: 1.15
-    oi_lookback: 12
-    min_oi_change: 0.03
-    funding_extreme: 0.0008
-    use_vol_as_oi_proxy: true
-    min_score: 2
-    require_ma: true
-    require_fib: false
-    require_bb: false
-    rr: 1.6
-    min_rr: 1.2
-    atr_period: 14
-    sl_buffer_atr: 0.5
-    atr_sl_mult: 2.0
-    enable_long: false
-    enable_short: true
-  ScalpConfluence:
-    ribbon_p1: 5
-    ribbon_p2: 8
-    ribbon_p3: 13
-    min_spread_pct: 0.0003
-    stoch_k: 14
-    stoch_d: 3
-    stoch_os: 20
-    stoch_ob: 80
-    bb_period: 20
-    bb_std: 2.0
-    pivot_lookback: 5
-    pivot_tol: 0.0015
-    ema_fast: 8
-    ema_slow: 21
-    rsi_period: 7
-    min_score: 3
-    require_ribbon: false
-    require_stoch: false
-    rr: 1.3
-    atr_period: 14
-    atr_sl_mult: 1.35
-    enable_long: false
-    enable_short: true
-  LiqSweepPDSupertrend:
-    atr_period: 14
-    st_factor: 3.5
-    sweep_lookback: 30
-    pd_lookback: 50
-    discount_max: 0.35
-    premium_min: 0.65
-    min_score: 2
-    require_st: true
-    require_sweep: false
-    require_pd: true
-    only_st_flip: false
-    rr: 1.6
-    min_rr: 1.2
-    sl_buffer_atr: 0.45
-    min_atr_pct: 0.0012
-    enable_long: false
-    enable_short: true
+scan_workers: 4
 
+margin_mode: cross
+excluded_symbols: []
+
+# ====================== STRATEGIES (Portfolio A) ======================
+enabled_strategies:
+  - TrendFibVWAP
+  - VolumeProfilePOC
+
+# Map TF theo strategy
+strategy_timeframes:
+  TrendFibVWAP: ["1h", "4h"]
+  VolumeProfilePOC: ["1h", "4h"]
+
+# ====================== STRATEGY PARAMS ======================
+strategy_params:
   TrendFibVWAP:
     ema_fast: 21
     ema_slow: 50
     ema_trend: 200
     ema9: 9
-    vwap_window: 42          # ~1 tuần nến 4h
+    vwap_window: 48
     touch_pct: 0.0025
     pullback_lookback: 5
-    swing_lookback: 40
+    swing_lookback: 50
     fib_lo: 0.5
     fib_hi: 0.786
     min_score: 2
     require_trend: true
     require_vwap: false
     rr: 1.6
-    sl_buffer_atr: 0.6
+    sl_buffer_atr: 0.55
     atr_period: 14
     min_atr_pct: 0.0015
-    enable_long: false       # short mạnh hơn rõ
+    enable_long: false
     enable_short: true
-    vol_filter: false        # 4h: tắt vol cho nhiều setup hơn một chút
+    vol_filter: true
     vol_ma_period: 20
     vol_min_ratio: 0.9
     rsi_filter: false
-  Supertrend:
+
+  VolumeProfilePOC:
+    profile_bars: 48
+    n_bins: 36
+    value_area_pct: 0.70
+    min_away_atr: 0.7
+    touch_pct: 0.002
+    first_test_only: false
+    use_va_filter: false
+    rr: 1.6
+    min_rr: 1.1
     atr_period: 14
-    factor: 3.0
-    rr: 1.5
-    min_rr: 1.2
-    sl_buffer_atr: 0.15
+    sl_buffer_atr: 0.55
     min_atr_pct: 0.001
-    enable_long: true
+    enable_long: false
     enable_short: true
-    only_on_flip: true
-  LuxICTConfluence:
-    pivot_len: 3
-    msb_lookback: 40
-    msb_body_atr: 0.85
-    fvg_max_age: 30
-    min_gap_pct: 0.001
-    liq_lookback: 25
-    fib_low: 0.5
-    fib_high: 0.786
-    require_fib: false
-    require_liq_sweep: true
-    require_fvg: true
-    require_ob: false
-    vol_mult: 1.15
-    vol_ma: 20
-    rr: 1.5
-    min_rr: 1.2
-    sl_buffer_atr: 0.35
-    enable_long: true
-    enable_short: true
-    min_score: 3
-  VWAPEMA9:
-    ema_period: 9
-    use_daily_vwap: true
-    vwap_window: 48
-    touch_pct: 0.0015
-    pullback_lookback: 4
-    rr: 1.2
-    min_rr: 1.0
-    sl_buffer_atr: 0.45
-    sl_swing_lookback: 10
-    min_atr_pct: 0.0012
-    require_vwap_side: true
-    enable_long: true
-    enable_short: true
-  FibPullback:
-    rr: 1.5
-    min_rr: 1.2
-    atr_sl_mult: 1.4
-    lookback: 50
-  MartinEMAPullback:
-    ema_fast: 9
-    ema_mid: 21
-    ema_slow: 50
-    rr: 1.2
-    min_rr: 1.0
-    enable_long_9: true
-    enable_long_21: true
-    enable_long_50: true
-    enable_short_9: true
-    enable_short_21: true
-    enable_short_50: true
-  SupplyDemand:
-    rr: 1.5
-    atr_sl_mult: 1.6
-    lookback: 40
-  EMARSIMACDDay:
-    ema_fast: 21
-    ema_mid: 50
-    ema_slow: 200
-    rsi_period: 14
-    macd_fast: 12
-    macd_slow: 26
-    macd_signal: 9
-    rr: 1.5
-    min_rr: 1.2
-    pullback_lookback: 5
-    sl_swing_lookback: 10
-    sl_buffer_atr: 0.4
-  ORB:
-    rr: 1.25
-    atr_sl_mult: 1.35
-  LiquiditySweep:
-    rr: 1.25
-    atr_sl_mult: 1.4
-  MARibbon:
-    rr: 1.25
-    atr_sl_mult: 1.35
-  StochBB:
-    rr: 1.25
-    atr_sl_mult: 1.4
-  PivotScalp:
-    rr: 1.25
-    atr_sl_mult: 1.35
-  EMARSIScalp:
-    rr: 1.25
-    atr_sl_mult: 1.4
-  OrderBlock:
-    rr: 1.3
-    atr_sl_mult: 1.6
-  FVG:
-    rr: 1.3
-    atr_sl_mult: 1.6
-  BOS_CHOCH:
-    rr: 1.3
-    atr_sl_mult: 1.7
-  TrendMA:
-    rr: 1.3
-    atr_sl_mult: 1.7
-  MomentumRSI:
-    rr: 1.3
-    atr_sl_mult: 1.6
-  PullbackEMA:
-    rr: 1.3
-    atr_sl_mult: 1.6
-  RangeBounce:
-    rr: 1.25
-    atr_sl_mult: 1.5
-  PremiumDiscount:
-    lookback: 50
-    discount_max: 0.35
-    premium_min: 0.65
-    rr: 1.3
-    require_rejection: true
-  OI_Funding:
-    rr: 1.4
-    atr_sl_mult: 2.2
-  SwingMACross:
-    rr: 1.4
-    atr_sl_mult: 2.2
-  SwingRSI:
-    rr: 1.4
-    atr_sl_mult: 2.2
-  BBSqueeze:
-    rr: 1.35
-    atr_sl_mult: 2.0
+    require_reject_candle: true
+    min_poc_vol_share: 0.04
+
+# ====================== SIGNAL REFINE ======================
+# 2 strategy short: tắt consensus/bias chặt; HTF optional
 signal_refine:
   consensus_enabled: false
   min_strategy_agree: 1
   consensus_same_style: false
   bias_trigger_enabled: false
+
   htf_bias_enabled: true
-  htf_timeframe: 4h
+  htf_timeframe: "4h"
   htf_ema_fast: 21
   htf_ema_slow: 50
-  mtf_enabled: true
+
+  mtf_enabled: false
   mtf_timeframes:
-  - 1h
-  - 4h
+    - "1h"
+    - "4h"
   mtf_require_all_align: false
   mtf_min_align: 1
-  killzone_enabled: true
+
+  killzone_enabled: false
   killzone_mode: tag
   killzone_inside_conf_boost: 0.05
-  killzone_outside_conf_mult: 0.7
+  killzone_outside_conf_mult: 0.85
   killzones:
     asia:
-      start: 00:00
-      end: 09:00
+      start: "00:00"
+      end: "09:00"
       enabled: false
     london:
-      start: 07:00
-      end: '10:00'
+      start: "07:00"
+      end: "10:00"
       enabled: true
     ny_am:
-      start: '12:00'
-      end: '15:00'
+      start: "12:00"
+      end: "15:00"
       enabled: true
     ny_pm:
-      start: '15:00'
-      end: '18:00'
+      start: "15:00"
+      end: "18:00"
       enabled: false
     london_close:
-      start: '15:00'
-      end: '17:00'
+      start: "15:00"
+      end: "17:00"
       enabled: false
+
+# ====================== ML ======================
+# Chỉ gom sample — không lọc (tránh chặn RR/signal A)
 ml_model_path: data/models/signal_filter.joblib
-ml_filter_enabled: true
+ml_filter_enabled: false
 ml_collect_only: true
 ml_prob_threshold: 0.55
 ml_min_samples: 80
@@ -384,5 +136,7 @@ ml_min_r_multiple: 0.25
 ml_fee_rate: 0.0004
 ml_per_style: false
 ml_min_samples_per_style: 40
+
+# ====================== LOG ======================
 log_file: logs/bot.log
 log_level: INFO
